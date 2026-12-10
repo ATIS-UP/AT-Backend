@@ -57,6 +57,7 @@ service-account.json
 # Variables sensibles
 .env
 .env.production
+.env.backup
 
 # Evidencias y archivos cargados por usuarios
 /uploads/
