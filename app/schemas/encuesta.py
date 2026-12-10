@@ -37,12 +37,14 @@ class EncuestaResponse(BaseModel):
     descripcion: Optional[str] = None
     preguntas: list[dict] = []
     estado: str
+    total_respuestas: Optional[int] = None
     periodo: Optional[str] = None
     fecha_inicio: Optional[str] = None
     fecha_fin: Optional[str] = None
     es_publica: Optional[bool] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
+    
 
 
 class EncuestaListResponse(BaseModel):

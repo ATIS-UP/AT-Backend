@@ -6,6 +6,7 @@ from datetime import UTC as tz_utc
 from typing import Optional
 
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.exceptions import EntityNotFoundError, ValidationError, DuplicateEntityError
 from app.models.alerta import Encuesta, RespuestaEncuesta
@@ -48,9 +49,38 @@ class EncuestaService:
         query = self.db.query(Encuesta)
         if estado:
             query = query.filter(Encuesta.estado == estado)
+
         total = query.count()
-        encuestas = query.order_by(Encuesta.created_at.desc()).offset((pagina - 1) * por_pagina).limit(por_pagina).all()
-        return [self._to_dict(e) for e in encuestas], total
+        encuestas = (
+            query.order_by(Encuesta.created_at.desc())
+            .offset((pagina - 1) * por_pagina)
+            .limit(por_pagina)
+            .all()
+        )
+        if not encuestas:
+            return [], total
+
+        encuesta_ids = [encuesta.id for encuesta in encuestas]
+        conteos = (
+            self.db.query(
+                RespuestaEncuesta.encuesta_id,
+                func.count(func.distinct(RespuestaEncuesta.estudiante_id)).label("total"),
+            )
+            .filter(RespuestaEncuesta.encuesta_id.in_(encuesta_ids))
+            .group_by(RespuestaEncuesta.encuesta_id)
+            .all()
+        )
+        respuestas_por_encuesta = {
+            encuesta_id: cantidad for encuesta_id, cantidad in conteos
+        }
+
+        resultado = []
+        for encuesta in encuestas:
+            datos = self._to_dict(encuesta)
+            datos["total_respuestas"] = respuestas_por_encuesta.get(encuesta.id, 0)
+            resultado.append(datos)
+
+        return resultado, total
 
     def obtener(self, encuesta_id: str) -> dict:
         return self._to_dict(self._get_or_raise(encuesta_id))
